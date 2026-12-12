@@ -109,10 +109,18 @@ public partial class MainWindow : Window
         await RunToAsync(SettingsResult, "id; for f in /opt/7dtd/server.log /var/log/7dtd/performance.log; do if test -r \"$f\"; then echo \"READ OK: $f\"; else echo \"NO READ ACCESS OR MISSING: $f\"; fi; done; systemctl show 7dtd -p ActiveState -p SubState");
     }
     private bool _busy;
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        foreach (var button in new Button[] { ActionButton1, ActionButton2, ActionButton3, ActionButton4, ActionButton5, ActionButton6, ActionButton7, ActionButton8, ActionButton9, ActionButton10, ActionButton11 })
+            button.IsEnabled = !busy;
+        HostBox.IsEnabled = UserBox.IsEnabled = KeyBox.IsEnabled = !busy;
+        FooterText.Text = busy ? "Выполняется SSH-запрос (до 25 секунд)..." : "Galina Server Manager • v0.1.2 • Только чтение";
+    }
     private async Task RunToAsync(TextBox output, string command)
     {
         if (_busy) return;
-        _busy = true;
+        SetBusy(true);
         output.Text = "Выполняется запрос...";
         try
         {
@@ -130,7 +138,7 @@ public partial class MainWindow : Window
             StatusText.Text = "● SSH: состояние неизвестно";
             ConnectionText.Text = "Проверь пользователя, ключ и права доступа";
         }
-        finally { _busy = false; }
+        finally { SetBusy(false); }
     }
 
     private async void CheckConnection_Click(object sender, RoutedEventArgs e)

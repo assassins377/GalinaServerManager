@@ -2,7 +2,7 @@
 
 Windows WPF application for administering **Discreet Galina**, a modded *7 Days to Die* dedicated server.
 
-## v0.1 — first development version
+## v0.1.2 — SSH reliability preview
 
 - Dark desktop UI with tabs: dashboard, players, items, POI, logs and settings.
 - Read-only SSH connection through Windows OpenSSH (public-key authentication).
@@ -23,16 +23,18 @@ dotnet restore GalinaServerManager.slnx
 dotnet run --project src/GalinaServerManager/GalinaServerManager.csproj
 ```
 
-For a portable release, download the **GalinaServerManager-win-x64** artifact from the latest successful GitHub Actions run (or use `dotnet publish`).
+For a portable release, use [GitHub Releases](https://github.com/assassins377/GalinaServerManager/releases), or download the **GalinaServerManager-win-x64** artifact from the latest successful GitHub Actions run (or use `dotnet publish`).
 
 ## SSH setup
 
 1. Ensure Windows OpenSSH is available: `ssh -V`.
 2. Connect once manually to your server through PowerShell and validate its fingerprint.
 3. Set SSH host, user and optionally an ed25519 key file in **Settings**.
-4. Use **Check connection** on the home page.
+4. Click **Save profile**, then **Check SSH** in Settings. Use **Check permissions** to inspect log access.
 5. The program uses `StrictHostKeyChecking=yes` and `BatchMode=yes`; it will **not** disable host-key validation or ask for/store passwords.
-6. Prefer a separate low-privilege monitoring user. The initial default `root` is only for compatibility with the current installation; replace it when a restricted account exists.
+6. Use a separate low-privilege monitoring user. Host and username are blank on first launch; root access is not required.
+7. The profile is saved locally in `%LOCALAPPDATA%\\GalinaServerManager\\profile.json` (host, username and key path only). No passwords or private key contents are stored.
+8. Requests have a 25-second timeout. Remote command output, stderr and exit code are displayed separately; nonzero remote exit codes do not automatically mean SSH failed. Controls are disabled while a request runs.
 
 ## Design
 
