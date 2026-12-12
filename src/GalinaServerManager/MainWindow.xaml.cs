@@ -1,3 +1,6 @@
+using System.IO;
+using System.Text.Json;
+using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -41,6 +44,7 @@ public partial class MainWindow : Window
         ItemsList.ItemsSource = _items;
         PoiList.ItemsSource = _pois;
         FilterItems();
+        LoadProfile();
     }
 
     private void FilterItems()
@@ -76,8 +80,39 @@ public partial class MainWindow : Window
         }
     }
 
+    private sealed record Profile(string Host, string User, string KeyPath);
+    private static string ProfilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GalinaServerManager", "profile.json");
+    private void LoadProfile()
+    {
+        try {
+            if (!File.Exists(ProfilePath)) return;
+            var profile = JsonSerializer.Deserialize<Profile>(File.ReadAllText(ProfilePath));
+            if (profile is null) return;
+            HostBox.Text = profile.Host; UserBox.Text = profile.User; KeyBox.Text = profile.KeyPath;
+        } catch (Exception ex) { SettingsResult.Text = "Ошибка чтения профиля: " + ex.Message; }
+    }
+    private void SaveProfile_Click(object sender, RoutedEventArgs e)
+    {
+        try {
+            Directory.CreateDirectory(Path.GetDirectoryName(ProfilePath)!);
+            File.WriteAllText(ProfilePath, JsonSerializer.Serialize(new Profile(HostBox.Text.Trim(), UserBox.Text.Trim(), KeyBox.Text.Trim())));
+            SettingsResult.Text = "Профиль сохранён. Содержимое ключа не сохраняется.";
+        } catch (Exception ex) { SettingsResult.Text = ex.Message; }
+    }
+    private void ChooseKey_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Выберите приватный SSH-ключ", CheckFileExists = true, Filter = "Все файлы|*" };
+        if (dialog.ShowDialog(this) == true) KeyBox.Text = dialog.FileName;
+    }
+    private async void CheckPermissions_Click(object sender, RoutedEventArgs e)
+    {
+        await RunToAsync(SettingsResult, "id; for f in /opt/7dtd/server.log /var/log/7dtd/performance.log; do if test -r \"$f\"; then echo \"READ OK: $f\"; else echo \"NO READ ACCESS OR MISSING: $f\"; fi; done; systemctl show 7dtd -p ActiveState -p SubState");
+    }
+    private bool _busy;
     private async Task RunToAsync(TextBox output, string command)
     {
+        if (_busy) return;
+        _busy = true;
         output.Text = "Выполняется запрос...";
         try
         {
@@ -91,13 +126,15 @@ public partial class MainWindow : Window
         {
             output.Text = ex.Message;
             StatusText.Text = "● Нет подключения";
-            ConnectionText.Text = "Проверь ключ и known_hosts";
+            ConnectionText.Text = "Проверь пользователя, ключ и права доступа";
         }
+        finally { _busy = false; }
     }
 
     private async void CheckConnection_Click(object sender, RoutedEventArgs e)
     {
-        await RunToAsync(ServiceText, "printf 'SSH OK\\n'; hostname; uptime");
+        await RunToAsync(SettingsResult, "printf 'SSH OK\\n'; hostname; uptime");
+        ServiceText.Text = SettingsResult.Text;
     }
 
     private async void RefreshStats_Click(object sender, RoutedEventArgs e)
@@ -107,7 +144,7 @@ public partial class MainWindow : Window
 
     private async void RefreshService_Click(object sender, RoutedEventArgs e)
     {
-        await RunToAsync(ServiceText, "systemctl status 7dtd --no-pager -l");
+        await RunToAsync(ServiceText, "systemctl show 7dtd -p ActiveState -p SubState -p MainPID");
     }
 
     private async void RecentPlayers_Click(object sender, RoutedEventArgs e)
