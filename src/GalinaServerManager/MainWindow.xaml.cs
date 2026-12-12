@@ -140,7 +140,7 @@ public partial class MainWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        foreach (var button in new Button[] { ActionButton1, ActionButton2, ActionButton3, ActionButton4, ActionButton5, ActionButton6, ActionButton7, ActionButton8, ActionButton9, ActionButton10, ActionButton11 })
+        foreach (var button in new Button[] { ActionButton1, ActionButton2, ActionButton3, ActionButton4, ActionButton5, ActionButton6, ActionButton7, ActionButton8, ActionButton9, ActionButton10, ActionButton11, UcInfoButton, UcConfigButton, UcLogButton })
             button.IsEnabled = !busy;
         HostBox.IsEnabled = UserBox.IsEnabled = KeyBox.IsEnabled = !busy;
         FooterText.Text = busy ? "Выполняется SSH-запрос (до 25 секунд)..." : IdleFooter;
@@ -311,4 +311,13 @@ public partial class MainWindow : Window
     {
         await RunToAsync(LogsText, "tail -n 80 /var/log/7dtd/performance.log");
     }
+    private async void UcInfo_Click(object sender, RoutedEventArgs e) =>
+        await RunToAsync(UcOutput, "cat /opt/7dtd/Mods/TLL_Undercity/ModInfo.xml; ls -lh /opt/7dtd/Mods/TLL_Undercity/Undercity.dll");
+    private async void UcConfig_Click(object sender, RoutedEventArgs e) =>
+        await RunToAsync(UcOutput, "cat /opt/7dtd/Mods/TLL_Undercity/undercity_config.txt");
+    private async void UcLog_Click(object sender, RoutedEventArgs e) =>
+        await RunToAsync(UcOutput, "bash -o pipefail -c 'grep -F \"[Undercity]\" /opt/7dtd/server.log | tail -n 150'");
+    private void UcStatusCopy_Click(object sender, RoutedEventArgs e) => CopyCommand("undercity status");
+    private void UcPerfCopy_Click(object sender, RoutedEventArgs e) => CopyCommand("undercity perf");
+    private void UcVentCopy_Click(object sender, RoutedEventArgs e) => CopyCommand("undercity vent");
 }

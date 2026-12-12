@@ -60,3 +60,7 @@ No secrets committed. Do not add a root password or a private SSH key to this re
 ## Dashboard
 
 Enable auto-refresh on the home tab to sample CPU (one-second /proc/stat delta), RAM (MemAvailable), swap, root filesystem and service state every five seconds when idle. History holds 60 samples in memory; no samples are fabricated for missed intervals. Auto-refresh is off by default and stops on errors to avoid repeated failed SSH logins. ActiveEnterTimestamp is the service activation time, not game readiness. Online player counts and service control are not included yet.
+
+## Undercity
+
+The Undercity tab reads ModInfo.xml, DLL file metadata, undercity_config.txt and the last 150 matching log lines from the existing /opt/7dtd installation. SSH user needs read permissions. Console shortcuts copy commands only; no telnet access or configuration changes are performed.
