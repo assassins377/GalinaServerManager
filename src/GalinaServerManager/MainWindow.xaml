@@ -48,7 +48,13 @@
                         </Viewbox>
                         <TextBlock Text="CPU / RAM / SWAP / Диск" FontWeight="Bold" FontSize="17"/>
                         <TextBox x:Name="StatsText" Text="Нажми «Обновить показатели»" Height="115" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,10,0,15"/>
-                        <TextBlock Text="Служба 7dtd.service" FontWeight="Bold" FontSize="17"/>
+                        <Border Background="{StaticResource SurfaceBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,8">
+<StackPanel><TextBlock Text="Discreet Galina" FontSize="18" FontWeight="SemiBold"/>
+<TextBlock Text="7 Days to Die · Dedicated Server" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,10"/>
+<TextBlock x:Name="GameState" Text="Состояние неизвестно" FontSize="16" FontWeight="SemiBold"/>
+<TextBlock x:Name="GameSince" Text="Время запуска неизвестно" TextWrapping="Wrap" Margin="0,6,0,0"/>
+</StackPanel></Border>
+<TextBlock Text="Диагностика службы" FontWeight="SemiBold" FontSize="14"/>
                         <TextBox x:Name="ServiceText" Text="Статус ещё не запрошен" Height="105" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/>
                     </StackPanel>
                 </ScrollViewer>

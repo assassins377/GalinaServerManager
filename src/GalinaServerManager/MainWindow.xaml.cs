@@ -244,15 +244,36 @@ public partial class MainWindow : Window
             var disk = Array.IndexOf(lines, "DISK");
             if (service < 0 || disk <= service) throw new IOException("Не получен статус службы.");
             ServiceText.Text = string.Join("\n", lines.Skip(service + 1).Take(disk - service - 1));
+            UpdateGameState(ServiceText.Text);
             StatsText.Text = $"CPU: {cpu:F1}%   RAM: {ram:F1}%   SWAP: {(swapTotal > 0 ? $"{swap:F1}%" : "не настроен")}\n" + string.Join("\n", lines.Skip(disk + 1));
             DashboardStatus.Text = $"Обновлено: {DateTime.Now:HH:mm:ss} • {_history.Count}/60 измерений" + (string.IsNullOrWhiteSpace(result.Stderr) ? "" : "\n" + result.Stderr);
         }
         catch (Exception ex)
         {
             AutoRefresh.IsChecked = false;
+            UpdateGameState("");
             DashboardStatus.Text = "Автообновление остановлено. Данные могут быть устаревшими: " + ex.Message;
         }
         finally { SetBusy(false); }
+    }
+
+    private void UpdateGameState(string output)
+    {
+        var lines = output.Split('\n').Select(s => s.Trim()).ToArray();
+        string Value(string key) => lines.FirstOrDefault(s => s.StartsWith(key + "=", StringComparison.Ordinal))?.Substring(key.Length + 1) ?? "";
+        var state = Value("ActiveState");
+        GameState.Text = Value("LoadState") == "not-found" ? "Служба не найдена" : state switch
+        {
+            "active" => "Служба активна",
+            "inactive" => "Служба остановлена",
+            "failed" => "Ошибка службы",
+            "activating" => "Запуск службы",
+            "deactivating" => "Остановка службы",
+            _ => "Состояние неизвестно"
+        };
+        GameState.Foreground = new SolidColorBrush(state == "active" ? Color.FromRgb(49,85,67) : state == "failed" ? Color.FromRgb(165,54,54) : Color.FromRgb(104,109,101));
+        var since = Value("ActiveEnterTimestamp");
+        GameSince.Text = state == "active" && !string.IsNullOrWhiteSpace(since) ? "Активна с: " + since : "Время запуска неизвестно";
     }
 
     private void DrawHistory()
@@ -266,7 +287,9 @@ public partial class MainWindow : Window
 
     private async void RefreshService_Click(object sender, RoutedEventArgs e)
     {
-        await RunToAsync(ServiceText, "systemctl show 7dtd -p LoadState -p ActiveState -p SubState -p MainPID");
+        if (_busy) return;
+        await RunToAsync(ServiceText, "systemctl show 7dtd -p LoadState -p ActiveState -p SubState -p MainPID -p ActiveEnterTimestamp");
+        UpdateGameState(ServiceText.Text);
     }
 
     private async void RecentPlayers_Click(object sender, RoutedEventArgs e)
