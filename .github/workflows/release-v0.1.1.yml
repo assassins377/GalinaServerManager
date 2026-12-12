@@ -1,0 +1,29 @@
+name: Publish v0.1.1 preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v0.1.1.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 41c7665588014c0bf7115198d262f49761544f06
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet publish src/GalinaServerManager/GalinaServerManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:Version=0.1.1 -o publish
+      - shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath GalinaServerManager-v0.1.1-win-x64.zip
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.1.1 --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -eq 0) { throw "Release already exists; refusing to overwrite." }
+          gh release create v0.1.1 GalinaServerManager-v0.1.1-win-x64.zip --repo $env:GITHUB_REPOSITORY --target 41c7665588014c0bf7115198d262f49761544f06 --title "Galina Server Manager v0.1.1 Preview" --prerelease --notes "SSH profile persistence, non-root login, key picker, permissions diagnostics and request timeout. Read-only SSH monitoring, logs, item commands and POI catalogue. Live VDS connection and UI not yet tested. Extract ZIP and run GalinaServerManager.exe. Windows OpenSSH and a verified SSH key are required for remote monitoring."
+          if ($LASTEXITCODE -ne 0) { throw "Release publication failed." }
