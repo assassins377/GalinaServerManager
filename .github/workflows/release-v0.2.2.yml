@@ -1,0 +1,28 @@
+name: Publish v0.2.2 preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v0.2.2.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build GalinaServerManager.slnx -c Release
+      - run: dotnet publish src/GalinaServerManager/GalinaServerManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+      - shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath GalinaServerManager-v0.2.2-win-x64.zip
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.2.2 GalinaServerManager-v0.2.2-win-x64.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Galina Server Manager v0.2.2 Preview" --prerelease --notes "Light minimalist interface with neutral surfaces and muted green accents. Windows visual testing pending."
+          if ($LASTEXITCODE -ne 0) { throw "Release publication failed." }

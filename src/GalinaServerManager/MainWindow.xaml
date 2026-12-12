@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Galina" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                <TextBlock Text="Galina" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
                 <TextBlock Text="Server Manager  /  Discreet Galina" Foreground="{StaticResource MutedBrush}" FontSize="12" />
             </StackPanel>
             <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}" Padding="18,12" CornerRadius="10">
@@ -23,12 +23,12 @@
                 </StackPanel>
             </Border>
         </Grid>
-        <TabControl Grid.Row="1" TabStripPlacement="Left" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="#343944">
+        <TabControl Grid.Row="1" TabStripPlacement="Left" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="#E2E4DF">
             <TabItem Header="Главная">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="24">
                         <TextBlock Text="Обзор сервера" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16"/>
-                        <TextBlock Text="Ресурсы и состояние выделенного сервера." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <TextBlock Text="Мониторинг и состояние вашего сервера" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
                         <WrapPanel Margin="0,0,0,12">
                             <Button x:Name="ActionButton1" Content="Проверить подключение" Click="CheckConnection_Click" />
                             <Button x:Name="ActionButton2" Content="Обновить показатели" Click="RefreshStats_Click" />
@@ -37,13 +37,13 @@
                         <CheckBox x:Name="AutoRefresh" Content="Автообновление каждые 5 секунд" Margin="3,0,0,10"/>
                         <TextBlock x:Name="DashboardStatus" Text="Мониторинг не запущен" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <UniformGrid Columns="3" Margin="0,4,0,18"><Border Background="{StaticResource SurfaceBrush}" CornerRadius="9" Padding="16" Margin="0,0,6,0"><StackPanel><TextBlock Text="CPU" Foreground="{StaticResource MutedBrush}" FontSize="12"/><TextBlock x:Name="CpuValue" Text="—" FontSize="28" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border><Border Background="{StaticResource SurfaceBrush}" CornerRadius="9" Padding="16" Margin="6,0"><StackPanel><TextBlock Text="RAM" Foreground="{StaticResource MutedBrush}" FontSize="12"/><TextBlock x:Name="RamValue" Text="—" FontSize="28" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border><Border Background="{StaticResource SurfaceBrush}" CornerRadius="9" Padding="16" Margin="6,0,0,0"><StackPanel><TextBlock Text="SWAP" Foreground="{StaticResource MutedBrush}" FontSize="12"/><TextBlock x:Name="SwapValue" Text="—" FontSize="28" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border></UniformGrid>
-                        <TextBlock Text="CPU (фиолетовый) / RAM (голубой) / SWAP (зелёный) • 0–100%" Margin="0,0,0,5"/>
+                        <TextBlock Text="CPU (зелёный) / RAM (синий) / SWAP (оливковый) • 0–100%" Margin="0,0,0,5"/>
                         <Viewbox Stretch="Fill" Height="155" Margin="0,0,0,12">
-                            <Canvas Width="600" Height="100" Background="#141519">
-                                <Line X1="0" X2="600" Y1="50" Y2="50" Stroke="#414754"/>
-                                <Polyline x:Name="CpuLine" Stroke="#A99AF5" StrokeThickness="2"/>
-                                <Polyline x:Name="RamLine" Stroke="#65B8F3" StrokeThickness="2"/>
-                                <Polyline x:Name="SwapLine" Stroke="#70D6A0" StrokeThickness="2"/>
+                            <Canvas Width="600" Height="100" Background="#F7F7F5">
+                                <Line X1="0" X2="600" Y1="50" Y2="50" Stroke="#E3E5E0"/>
+                                <Polyline x:Name="CpuLine" Stroke="#527565" StrokeThickness="2"/>
+                                <Polyline x:Name="RamLine" Stroke="#6689B2" StrokeThickness="2"/>
+                                <Polyline x:Name="SwapLine" Stroke="#8BAA73" StrokeThickness="2"/>
                             </Canvas>
                         </Viewbox>
                         <TextBlock Text="CPU / RAM / SWAP / Диск" FontWeight="Bold" FontSize="17"/>
@@ -68,7 +68,7 @@
                         <TextBlock Text="Копирование команд для игровой консоли F1. Названия проверяй на установленной версии игры." Foreground="{StaticResource MutedBrush}" Margin="0,8,0,14" TextWrapping="Wrap"/>
                         <TextBox x:Name="ItemSearch" TextChanged="ItemSearch_TextChanged" Margin="0,0,0,12"/>
                     </StackPanel>
-                    <ListView x:Name="ItemsList" Background="#1D1F25" Foreground="White" BorderThickness="0" MouseDoubleClick="ItemsList_MouseDoubleClick">
+                    <ListView x:Name="ItemsList" Background="#F7F7F5" Foreground="#242622" BorderThickness="0" MouseDoubleClick="ItemsList_MouseDoubleClick">
                         <ListView.View><GridView>
                             <GridViewColumn Header="Категория" Width="120" DisplayMemberBinding="{Binding Category}"/>
                             <GridViewColumn Header="Предмет" Width="180" DisplayMemberBinding="{Binding Name}"/>
@@ -81,7 +81,7 @@
                 <StackPanel Margin="24">
                     <TextBlock Text="POI и TLL Undercity" FontSize="24" FontWeight="SemiBold"/>
                     <TextBlock Text="Координаты из текущих логов генерации карты. Двойной клик по строке копирует команду teleport (сначала проверь синтаксис в help)." Foreground="{StaticResource MutedBrush}" Margin="0,8,0,14" TextWrapping="Wrap"/>
-                    <ListView x:Name="PoiList" Background="#1D1F25" Foreground="White" BorderThickness="0" MouseDoubleClick="PoiList_MouseDoubleClick">
+                    <ListView x:Name="PoiList" Background="#F7F7F5" Foreground="#242622" BorderThickness="0" MouseDoubleClick="PoiList_MouseDoubleClick">
                         <ListView.View><GridView>
                             <GridViewColumn Header="Место" Width="260" DisplayMemberBinding="{Binding Name}"/>
                             <GridViewColumn Header="X" Width="95" DisplayMemberBinding="{Binding X}"/>
