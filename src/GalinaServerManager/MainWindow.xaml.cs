@@ -116,16 +116,18 @@ public partial class MainWindow : Window
         output.Text = "Выполняется запрос...";
         try
         {
-            output.Text = await SshClient.RunAsync(HostBox.Text.Trim(), UserBox.Text.Trim(),
+            var result = await SshClient.RunAsync(HostBox.Text.Trim(), UserBox.Text.Trim(),
                 KeyBox.Text.Trim(), command);
+            output.Text = string.Join("\n", new[] { result.Stdout, string.IsNullOrEmpty(result.Stderr) ? "" : "stderr: " + result.Stderr, result.ExitCode == 0 ? "" : $"Код завершения: {result.ExitCode}" }.Where(x => !string.IsNullOrEmpty(x)));
             if (string.IsNullOrWhiteSpace(output.Text)) output.Text = "(пустой ответ)";
-            StatusText.Text = "● SSH подключён";
+            StatusText.Text = result.ExitCode == 255 ? "● Ошибка SSH" : "● SSH доступен";
+            if (result.ExitCode == 255) output.Text += "\nПроверь пользователя, ключ, known_hosts и Fail2Ban.";
             ConnectionText.Text = $"{UserBox.Text}@{HostBox.Text}";
         }
         catch (Exception ex)
         {
             output.Text = ex.Message;
-            StatusText.Text = "● Нет подключения";
+            StatusText.Text = "● SSH: состояние неизвестно";
             ConnectionText.Text = "Проверь пользователя, ключ и права доступа";
         }
         finally { _busy = false; }
@@ -133,18 +135,19 @@ public partial class MainWindow : Window
 
     private async void CheckConnection_Click(object sender, RoutedEventArgs e)
     {
+        if (_busy) return;
         await RunToAsync(SettingsResult, "printf 'SSH OK\\n'; hostname; uptime");
         ServiceText.Text = SettingsResult.Text;
     }
 
     private async void RefreshStats_Click(object sender, RoutedEventArgs e)
     {
-        await RunToAsync(StatsText, "printf 'LOAD\\n'; uptime; printf '\\nMEMORY\\n'; free -h; printf '\\nDISK\\n'; df -h /opt");
+        await RunToAsync(StatsText, "printf 'LOAD\\n'; uptime; printf '\\nMEMORY\\n'; free -h; printf '\\nDISK\\n'; df -h /");
     }
 
     private async void RefreshService_Click(object sender, RoutedEventArgs e)
     {
-        await RunToAsync(ServiceText, "systemctl show 7dtd -p ActiveState -p SubState -p MainPID");
+        await RunToAsync(ServiceText, "systemctl show 7dtd -p LoadState -p ActiveState -p SubState -p MainPID");
     }
 
     private async void RecentPlayers_Click(object sender, RoutedEventArgs e)
