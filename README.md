@@ -1,1 +1,52 @@
-# GalinaServerManager
+# Galina Server Manager
+
+Windows WPF application for administering **Discreet Galina**, a modded *7 Days to Die* dedicated server.
+
+## v0.1 — first development version
+
+- Dark desktop UI with tabs: dashboard, players, items, POI, logs and settings.
+- Read-only SSH connection through Windows OpenSSH (public-key authentication).
+- Server status, memory, load and disk usage.
+- Game and system logs, optional performance monitor log.
+- Searchable item command catalogue; double-click copies a command.
+- TLL Undercity landmark coordinates; double-click copies teleport.
+- Windows GitHub Actions build and portable self-contained win-x64 publishing.
+
+**Important:** this is a starter version, not yet tested on the live VDS. No commands to stop/restart the game server are exposed. Item IDs and coordinates are based on earlier administrative notes and must be checked against the installed game version/world. Original game item artwork is not bundled for licensing reasons.
+
+## Build
+
+Requirements: Windows 10/11, .NET 10 SDK.
+
+```powershell
+dotnet restore GalinaServerManager.slnx
+dotnet run --project src/GalinaServerManager/GalinaServerManager.csproj
+```
+
+For a portable release, download the **GalinaServerManager-win-x64** artifact from the latest successful GitHub Actions run (or use `dotnet publish`).
+
+## SSH setup
+
+1. Ensure Windows OpenSSH is available: `ssh -V`.
+2. Connect once manually to your server through PowerShell and validate its fingerprint.
+3. Set SSH host, user and optionally an ed25519 key file in **Settings**.
+4. Use **Check connection** on the home page.
+5. The program uses `StrictHostKeyChecking=yes` and `BatchMode=yes`; it will **not** disable host-key validation or ask for/store passwords.
+6. Prefer a separate low-privilege monitoring user. The initial default `root` is only for compatibility with the current installation; replace it when a restricted account exists.
+
+## Design
+
+```text
+src/GalinaServerManager/
+  App.xaml, App.xaml.cs
+  MainWindow.xaml, MainWindow.xaml.cs
+  Models.cs
+  SshClient.cs
+.github/workflows/build.yml
+```
+
+Future milestones: gameplay console over restricted SSH, secure player moderation, real item icons loaded from local owned game files, POI importer and map, performance trends, protected backup workflows. Do not import mods into the live existing save until compatibility is verified.
+
+## Safety
+
+No secrets committed. Do not add a root password or a private SSH key to this repository. Grant minimal SSH privileges; commands currently run read-only. Source code is MIT-licensed; game textures and other proprietary game assets are not included.
