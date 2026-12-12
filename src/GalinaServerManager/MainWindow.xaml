@@ -94,17 +94,17 @@
                 <StackPanel Margin="24">
                     <TextBlock Text="SSH-подключение" FontSize="26" FontWeight="Bold" Margin="0,0,0,14"/>
                     <TextBlock Text="Адрес VDS" Foreground="{StaticResource MutedBrush}"/>
-                    <TextBox x:Name="HostBox" Text="5.35.92.214" Width="360" HorizontalAlignment="Left" Margin="0,4,0,12"/>
+                    <TextBox x:Name="HostBox" Text="" Width="360" HorizontalAlignment="Left" Margin="0,4,0,12"/>
                     <TextBlock Text="Пользователь SSH (рекомендуется отдельная учётная запись)" Foreground="{StaticResource MutedBrush}"/>
-                    <TextBox x:Name="UserBox" Text="root" Width="360" HorizontalAlignment="Left" Margin="0,4,0,12"/>
+                    <TextBox x:Name="UserBox" Text="" Width="360" HorizontalAlignment="Left" Margin="0,4,0,12"/>
                     <TextBlock Text="Путь к приватному SSH-ключу (необязательно; иначе используется ssh-agent)" Foreground="{StaticResource MutedBrush}"/>
                     <TextBox x:Name="KeyBox" Text="" Width="620" HorizontalAlignment="Left" Margin="0,4,0,16"/>
-                    <Button Content="Проверить SSH" Click="CheckConnection_Click" Width="160" HorizontalAlignment="Left"/>
+                    <WrapPanel><Button Content="Выбрать ключ" Click="ChooseKey_Click"/><Button Content="Сохранить профиль" Click="SaveProfile_Click"/><Button Content="Проверить SSH" Click="CheckConnection_Click"/><Button Content="Проверить права" Click="CheckPermissions_Click"/></WrapPanel><TextBox x:Name="SettingsResult" IsReadOnly="True" TextWrapping="Wrap" Height="120" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/>
                     <TextBlock Text="Ключи и пароли не записываются приложением на диск. Проверка отпечатка сервера выполняется OpenSSH. Никаких дополнительных портов на VDS открывать не нужно." TextWrapping="Wrap" Margin="0,20,0,0" Foreground="{StaticResource MutedBrush}"/>
                 </StackPanel>
             </TabItem>
         </TabControl>
         <TextBlock Grid.Row="2" x:Name="FooterText" Foreground="{StaticResource MutedBrush}" Margin="0,14,0,0"
-                   Text="Galina Server Manager • v0.1 • Только чтение: без опасных команд остановки и удаления"/>
+                   Text="Galina Server Manager • v0.1.1 • Только чтение: без опасных команд остановки и удаления"/>
     </Grid>
 </Window>
