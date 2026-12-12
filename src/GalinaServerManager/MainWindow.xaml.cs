@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
@@ -41,6 +43,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FooterText.Text = IdleFooter;
         ItemsList.ItemsSource = _items;
         PoiList.ItemsSource = _pois;
         FilterItems();
@@ -65,8 +68,7 @@ public partial class MainWindow : Window
     {
         if (ItemsList.SelectedItem is ItemEntry item)
         {
-            Clipboard.SetText(item.Command);
-            FooterText.Text = $"Скопировано: {item.Command}";
+            CopyCommand(item.Command);
         }
     }
 
@@ -75,8 +77,29 @@ public partial class MainWindow : Window
         if (PoiList.SelectedItem is PoiEntry poi)
         {
             string command = $"teleport {poi.X} {poi.Y} {poi.Z}";
+            CopyCommand(command);
+        }
+    }
+
+    private static string IdleFooter
+    {
+        get
+        {
+            var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "unknown";
+            return $"Galina Server Manager • v{version} • Только чтение: без опасных команд остановки и удаления";
+        }
+    }
+
+    private void CopyCommand(string command)
+    {
+        try
+        {
             Clipboard.SetText(command);
-            FooterText.Text = $"Скопировано: {command}";
+            if (!_busy) FooterText.Text = $"{IdleFooter} • Скопировано";
+        }
+        catch (ExternalException)
+        {
+            MessageBox.Show(this, "Не удалось записать команду в буфер обмена. Повторите попытку.", "Буфер обмена", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -115,7 +138,7 @@ public partial class MainWindow : Window
         foreach (var button in new Button[] { ActionButton1, ActionButton2, ActionButton3, ActionButton4, ActionButton5, ActionButton6, ActionButton7, ActionButton8, ActionButton9, ActionButton10, ActionButton11 })
             button.IsEnabled = !busy;
         HostBox.IsEnabled = UserBox.IsEnabled = KeyBox.IsEnabled = !busy;
-        FooterText.Text = busy ? "Выполняется SSH-запрос (до 25 секунд)..." : "Galina Server Manager • v0.1.2 • Только чтение";
+        FooterText.Text = busy ? "Выполняется SSH-запрос (до 25 секунд)..." : IdleFooter;
     }
     private async Task RunToAsync(TextBox output, string command)
     {

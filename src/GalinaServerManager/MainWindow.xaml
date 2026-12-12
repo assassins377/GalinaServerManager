@@ -105,6 +105,6 @@
             </TabItem>
         </TabControl>
         <TextBlock Grid.Row="2" x:Name="FooterText" Foreground="{StaticResource MutedBrush}" Margin="0,14,0,0"
-                   Text="Galina Server Manager • v0.1.2 • Только чтение: без опасных команд остановки и удаления"/>
+                   Text=""/>
     </Grid>
 </Window>
