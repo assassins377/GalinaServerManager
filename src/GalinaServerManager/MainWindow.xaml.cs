@@ -1,4 +1,6 @@
-using System.Reflection;
+using System.Globalization;
+using System.Windows.Media;
+using System.Windows.Threading;
 using System.Runtime.InteropServices;
 using System.IO;
 using System.Text.Json;
@@ -48,6 +50,9 @@ public partial class MainWindow : Window
         PoiList.ItemsSource = _pois;
         FilterItems();
         LoadProfile();
+        _monitorTimer.Tick += async (_, _) => { if (AutoRefresh.IsChecked == true && !_busy) await RefreshDashboardAsync(); };
+        _monitorTimer.Start();
+        Closed += (_, _) => { _monitorTimer.Stop(); _lifetime.Cancel(); };
     }
 
     private void FilterItems()
@@ -148,7 +153,7 @@ public partial class MainWindow : Window
         try
         {
             var result = await SshClient.RunAsync(HostBox.Text.Trim(), UserBox.Text.Trim(),
-                KeyBox.Text.Trim(), command);
+                KeyBox.Text.Trim(), command, _lifetime.Token);
             output.Text = string.Join("\n", new[] { result.Stdout, string.IsNullOrEmpty(result.Stderr) ? "" : "stderr: " + result.Stderr, result.ExitCode == 0 ? "" : $"Код завершения: {result.ExitCode}" }.Where(x => !string.IsNullOrEmpty(x)));
             if (string.IsNullOrWhiteSpace(output.Text)) output.Text = "(пустой ответ)";
             StatusText.Text = result.ExitCode == 255 ? "● Ошибка SSH" : "● SSH доступен";
@@ -171,9 +176,88 @@ public partial class MainWindow : Window
         ServiceText.Text = SettingsResult.Text;
     }
 
-    private async void RefreshStats_Click(object sender, RoutedEventArgs e)
+    private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly List<(double Cpu, double Ram, double Swap)> _history = new();
+    private string? _monitorTarget;
+    private const string MonitorCommand = """
+        set -e
+        export LC_ALL=C
+        awk '/^cpu / {print "CPU1", $2,$3,$4,$5,$6,$7,$8,$9; exit}' /proc/stat
+        sleep 1
+        awk '/^cpu / {print "CPU2", $2,$3,$4,$5,$6,$7,$8,$9; exit}' /proc/stat
+        awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree):/ {print $1,$2}' /proc/meminfo
+        echo SERVICE
+        systemctl show 7dtd.service -p LoadState -p ActiveState -p SubState -p MainPID -p ActiveEnterTimestamp
+        echo DISK
+        df -h /
+        echo LOAD
+        uptime
+        """;
+
+    private async void RefreshStats_Click(object sender, RoutedEventArgs e) => await RefreshDashboardAsync();
+
+    private async Task RefreshDashboardAsync()
     {
-        await RunToAsync(StatsText, "printf 'LOAD\\n'; uptime; printf '\\nMEMORY\\n'; free -h; printf '\\nDISK\\n'; df -h /");
+        if (_busy || _lifetime.IsCancellationRequested) return;
+        var host = HostBox.Text.Trim();
+        var user = UserBox.Text.Trim();
+        var key = KeyBox.Text.Trim();
+        if (string.IsNullOrEmpty(host) || string.IsNullOrEmpty(user))
+        {
+            AutoRefresh.IsChecked = false;
+            DashboardStatus.Text = "Заполни адрес и пользователя в настройках.";
+            return;
+        }
+        var target = user + "@" + host + "|" + key;
+        if (_monitorTarget != target)
+        {
+            _monitorTarget = target;
+            _history.Clear();
+            DrawHistory();
+        }
+        SetBusy(true);
+        try
+        {
+            var result = await SshClient.RunAsync(host, user, key, MonitorCommand, _lifetime.Token);
+            StatusText.Text = result.ExitCode == 255 ? "● Ошибка SSH" : "● SSH доступен";
+            ConnectionText.Text = user + "@" + host;
+            if (result.ExitCode != 0) throw new IOException($"Код {result.ExitCode}: {result.Stderr}\\n{result.Stdout}");
+            var lines = result.Stdout.Split('\\n').Select(s => s.Trim()).ToArray();
+            double[] Cpu(string prefix) => lines.Single(s => s.StartsWith(prefix + " ")).Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+            double Mem(string prefix) => double.Parse(lines.Single(s => s.StartsWith(prefix + ":")).Split(' ', StringSplitOptions.RemoveEmptyEntries)[1], CultureInfo.InvariantCulture);
+            var a = Cpu("CPU1"); var b = Cpu("CPU2");
+            var total = b.Sum() - a.Sum();
+            if (total <= 0 || a.Length != 8 || b.Length != 8) throw new IOException("Некорректные счётчики CPU.");
+            var cpu = Math.Clamp(100 * (1 - (b[3] + b[4] - a[3] - a[4]) / total), 0, 100);
+            var ram = Math.Clamp(100 * (1 - Mem("MemAvailable") / Mem("MemTotal")), 0, 100);
+            var swapTotal = Mem("SwapTotal");
+            var swap = swapTotal > 0 ? Math.Clamp(100 * (1 - Mem("SwapFree") / swapTotal), 0, 100) : 0;
+            _history.Add((cpu, ram, swap));
+            if (_history.Count > 60) _history.RemoveAt(0);
+            DrawHistory();
+            var service = Array.IndexOf(lines, "SERVICE");
+            var disk = Array.IndexOf(lines, "DISK");
+            if (service < 0 || disk <= service) throw new IOException("Не получен статус службы.");
+            ServiceText.Text = string.Join("\\n", lines.Skip(service + 1).Take(disk - service - 1));
+            StatsText.Text = $"CPU: {cpu:F1}%   RAM: {ram:F1}%   SWAP: {(swapTotal > 0 ? $"{swap:F1}%" : "не настроен")}\\n" + string.Join("\\n", lines.Skip(disk + 1));
+            DashboardStatus.Text = $"Обновлено: {DateTime.Now:HH:mm:ss} • {_history.Count}/60 измерений" + (string.IsNullOrWhiteSpace(result.Stderr) ? "" : "\\n" + result.Stderr);
+        }
+        catch (Exception ex)
+        {
+            AutoRefresh.IsChecked = false;
+            DashboardStatus.Text = "Автообновление остановлено. Данные могут быть устаревшими: " + ex.Message;
+        }
+        finally { SetBusy(false); }
+    }
+
+    private void DrawHistory()
+    {
+        PointCollection Points(Func<(double Cpu, double Ram, double Swap), double> select) =>
+            new(_history.Select((sample, index) => new Point(index * 600.0 / 59, 100 - select(sample))));
+        CpuLine.Points = Points(s => s.Cpu);
+        RamLine.Points = Points(s => s.Ram);
+        SwapLine.Points = Points(s => s.Swap);
     }
 
     private async void RefreshService_Click(object sender, RoutedEventArgs e)

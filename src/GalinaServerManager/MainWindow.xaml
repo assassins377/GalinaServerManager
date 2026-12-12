@@ -34,6 +34,17 @@
                             <Button x:Name="ActionButton2" Content="Обновить показатели" Click="RefreshStats_Click" />
                             <Button x:Name="ActionButton3" Content="Обновить статус службы" Click="RefreshService_Click"/>
                         </WrapPanel>
+                        <CheckBox x:Name="AutoRefresh" Content="Автообновление каждые 5 секунд" Margin="3,0,0,10"/>
+                        <TextBlock x:Name="DashboardStatus" Text="Мониторинг не запущен" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="CPU (оранжевый) / RAM (голубой) / SWAP (зелёный) • 0–100%" Margin="0,0,0,5"/>
+                        <Viewbox Stretch="Fill" Height="140" Margin="0,0,0,12">
+                            <Canvas Width="600" Height="100" Background="#111318">
+                                <Line X1="0" X2="600" Y1="50" Y2="50" Stroke="#414754"/>
+                                <Polyline x:Name="CpuLine" Stroke="#ED9E44" StrokeThickness="2"/>
+                                <Polyline x:Name="RamLine" Stroke="#65B8F3" StrokeThickness="2"/>
+                                <Polyline x:Name="SwapLine" Stroke="#70D6A0" StrokeThickness="2"/>
+                            </Canvas>
+                        </Viewbox>
                         <TextBlock Text="CPU / RAM / SWAP / Диск" FontWeight="Bold" FontSize="17"/>
                         <TextBox x:Name="StatsText" Text="Нажми «Обновить показатели»" Height="230" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,10,0,15"/>
                         <TextBlock Text="Служба 7dtd.service" FontWeight="Bold" FontSize="17"/>

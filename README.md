@@ -56,3 +56,7 @@ Future milestones: gameplay console over restricted SSH, secure player moderatio
 ## Safety
 
 No secrets committed. Do not add a root password or a private SSH key to this repository. Grant minimal SSH privileges; commands currently run read-only. Source code is MIT-licensed; game textures and other proprietary game assets are not included.
+
+## Dashboard
+
+Enable auto-refresh on the home tab to sample CPU (one-second /proc/stat delta), RAM (MemAvailable), swap, root filesystem and service state every five seconds when idle. History holds 60 samples in memory; no samples are fabricated for missed intervals. Auto-refresh is off by default and stops on errors to avoid repeated failed SSH logins. ActiveEnterTimestamp is the service activation time, not game readiness. Online player counts and service control are not included yet.
