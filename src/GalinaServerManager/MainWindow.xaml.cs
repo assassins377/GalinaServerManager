@@ -214,6 +214,7 @@ public partial class MainWindow : Window
         {
             _monitorTarget = target;
             _history.Clear();
+            CpuValue.Text = RamValue.Text = SwapValue.Text = "—";
             DrawHistory();
         }
         SetBusy(true);
@@ -233,6 +234,9 @@ public partial class MainWindow : Window
             var ram = Math.Clamp(100 * (1 - Mem("MemAvailable") / Mem("MemTotal")), 0, 100);
             var swapTotal = Mem("SwapTotal");
             var swap = swapTotal > 0 ? Math.Clamp(100 * (1 - Mem("SwapFree") / swapTotal), 0, 100) : 0;
+            CpuValue.Text = $"{cpu:F1}%";
+            RamValue.Text = $"{ram:F1}%";
+            SwapValue.Text = swapTotal > 0 ? $"{swap:F1}%" : "—";
             _history.Add((cpu, ram, swap));
             if (_history.Count > 60) _history.RemoveAt(0);
             DrawHistory();

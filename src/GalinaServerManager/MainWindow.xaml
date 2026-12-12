@@ -13,8 +13,8 @@
                 <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="GALINA" FontSize="32" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-                <TextBlock Text="SERVER MANAGER • DISCREET GALINA" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                <TextBlock Text="Galina" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                <TextBlock Text="Server Manager  /  Discreet Galina" Foreground="{StaticResource MutedBrush}" FontSize="12" />
             </StackPanel>
             <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}" Padding="18,12" CornerRadius="10">
                 <StackPanel>
@@ -23,12 +23,12 @@
                 </StackPanel>
             </Border>
         </Grid>
-        <TabControl Grid.Row="1" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="#343944">
+        <TabControl Grid.Row="1" TabStripPlacement="Left" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="#343944">
             <TabItem Header="Главная">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="24">
-                        <TextBlock Text="Обзор сервера" FontSize="26" FontWeight="Bold" Margin="0,0,0,16"/>
-                        <TextBlock Text="Подключение работает через установленный OpenSSH в Windows. Пароль не хранится в приложении." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <TextBlock Text="Обзор сервера" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16"/>
+                        <TextBlock Text="Ресурсы и состояние выделенного сервера." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
                         <WrapPanel Margin="0,0,0,12">
                             <Button x:Name="ActionButton1" Content="Проверить подключение" Click="CheckConnection_Click" />
                             <Button x:Name="ActionButton2" Content="Обновить показатели" Click="RefreshStats_Click" />
@@ -36,25 +36,26 @@
                         </WrapPanel>
                         <CheckBox x:Name="AutoRefresh" Content="Автообновление каждые 5 секунд" Margin="3,0,0,10"/>
                         <TextBlock x:Name="DashboardStatus" Text="Мониторинг не запущен" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <TextBlock Text="CPU (оранжевый) / RAM (голубой) / SWAP (зелёный) • 0–100%" Margin="0,0,0,5"/>
-                        <Viewbox Stretch="Fill" Height="140" Margin="0,0,0,12">
-                            <Canvas Width="600" Height="100" Background="#111318">
+                        <UniformGrid Columns="3" Margin="0,4,0,18"><Border Background="{StaticResource SurfaceBrush}" CornerRadius="9" Padding="16" Margin="0,0,6,0"><StackPanel><TextBlock Text="CPU" Foreground="{StaticResource MutedBrush}" FontSize="12"/><TextBlock x:Name="CpuValue" Text="—" FontSize="28" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border><Border Background="{StaticResource SurfaceBrush}" CornerRadius="9" Padding="16" Margin="6,0"><StackPanel><TextBlock Text="RAM" Foreground="{StaticResource MutedBrush}" FontSize="12"/><TextBlock x:Name="RamValue" Text="—" FontSize="28" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border><Border Background="{StaticResource SurfaceBrush}" CornerRadius="9" Padding="16" Margin="6,0,0,0"><StackPanel><TextBlock Text="SWAP" Foreground="{StaticResource MutedBrush}" FontSize="12"/><TextBlock x:Name="SwapValue" Text="—" FontSize="28" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border></UniformGrid>
+                        <TextBlock Text="CPU (фиолетовый) / RAM (голубой) / SWAP (зелёный) • 0–100%" Margin="0,0,0,5"/>
+                        <Viewbox Stretch="Fill" Height="155" Margin="0,0,0,12">
+                            <Canvas Width="600" Height="100" Background="#141519">
                                 <Line X1="0" X2="600" Y1="50" Y2="50" Stroke="#414754"/>
-                                <Polyline x:Name="CpuLine" Stroke="#ED9E44" StrokeThickness="2"/>
+                                <Polyline x:Name="CpuLine" Stroke="#A99AF5" StrokeThickness="2"/>
                                 <Polyline x:Name="RamLine" Stroke="#65B8F3" StrokeThickness="2"/>
                                 <Polyline x:Name="SwapLine" Stroke="#70D6A0" StrokeThickness="2"/>
                             </Canvas>
                         </Viewbox>
                         <TextBlock Text="CPU / RAM / SWAP / Диск" FontWeight="Bold" FontSize="17"/>
-                        <TextBox x:Name="StatsText" Text="Нажми «Обновить показатели»" Height="230" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,10,0,15"/>
+                        <TextBox x:Name="StatsText" Text="Нажми «Обновить показатели»" Height="115" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,10,0,15"/>
                         <TextBlock Text="Служба 7dtd.service" FontWeight="Bold" FontSize="17"/>
-                        <TextBox x:Name="ServiceText" Text="Статус ещё не запрошен" Height="130" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/>
+                        <TextBox x:Name="ServiceText" Text="Статус ещё не запрошен" Height="105" FontFamily="Consolas" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
             <TabItem Header="Игроки">
                 <StackPanel Margin="24">
-                    <TextBlock Text="Игроки" FontSize="26" FontWeight="Bold" />
+                    <TextBlock Text="Игроки" FontSize="24" FontWeight="SemiBold" />
                     <TextBlock Text="Просмотр списка подключений через SSH и серверный журнал. Управление игроками будет в следующем релизе." Foreground="{StaticResource MutedBrush}" Margin="0,12,0,12" TextWrapping="Wrap"/>
                     <Button x:Name="ActionButton4" Content="Последние подключения" HorizontalAlignment="Left" Click="RecentPlayers_Click"/>
                     <TextBox x:Name="PlayersText" Height="340" IsReadOnly="True" FontFamily="Consolas" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0"/>
@@ -63,24 +64,24 @@
             <TabItem Header="Предметы">
                 <DockPanel Margin="24">
                     <StackPanel DockPanel.Dock="Top">
-                        <TextBlock Text="Каталог предметов" FontSize="26" FontWeight="Bold" />
+                        <TextBlock Text="Каталог предметов" FontSize="24" FontWeight="SemiBold" />
                         <TextBlock Text="Копирование команд для игровой консоли F1. Названия проверяй на установленной версии игры." Foreground="{StaticResource MutedBrush}" Margin="0,8,0,14" TextWrapping="Wrap"/>
                         <TextBox x:Name="ItemSearch" TextChanged="ItemSearch_TextChanged" Margin="0,0,0,12"/>
                     </StackPanel>
-                    <ListView x:Name="ItemsList" Background="#20252E" Foreground="White" BorderThickness="0" MouseDoubleClick="ItemsList_MouseDoubleClick">
+                    <ListView x:Name="ItemsList" Background="#1D1F25" Foreground="White" BorderThickness="0" MouseDoubleClick="ItemsList_MouseDoubleClick">
                         <ListView.View><GridView>
-                            <GridViewColumn Header="Категория" Width="160" DisplayMemberBinding="{Binding Category}"/>
-                            <GridViewColumn Header="Предмет" Width="240" DisplayMemberBinding="{Binding Name}"/>
-                            <GridViewColumn Header="Команда (двойной клик — копировать)" Width="420" DisplayMemberBinding="{Binding Command}"/>
+                            <GridViewColumn Header="Категория" Width="120" DisplayMemberBinding="{Binding Category}"/>
+                            <GridViewColumn Header="Предмет" Width="180" DisplayMemberBinding="{Binding Name}"/>
+                            <GridViewColumn Header="Команда (двойной клик — копировать)" Width="310" DisplayMemberBinding="{Binding Command}"/>
                         </GridView></ListView.View>
                     </ListView>
                 </DockPanel>
             </TabItem>
             <TabItem Header="POI">
                 <StackPanel Margin="24">
-                    <TextBlock Text="POI и TLL Undercity" FontSize="26" FontWeight="Bold"/>
+                    <TextBlock Text="POI и TLL Undercity" FontSize="24" FontWeight="SemiBold"/>
                     <TextBlock Text="Координаты из текущих логов генерации карты. Двойной клик по строке копирует команду teleport (сначала проверь синтаксис в help)." Foreground="{StaticResource MutedBrush}" Margin="0,8,0,14" TextWrapping="Wrap"/>
-                    <ListView x:Name="PoiList" Background="#20252E" Foreground="White" BorderThickness="0" MouseDoubleClick="PoiList_MouseDoubleClick">
+                    <ListView x:Name="PoiList" Background="#1D1F25" Foreground="White" BorderThickness="0" MouseDoubleClick="PoiList_MouseDoubleClick">
                         <ListView.View><GridView>
                             <GridViewColumn Header="Место" Width="260" DisplayMemberBinding="{Binding Name}"/>
                             <GridViewColumn Header="X" Width="95" DisplayMemberBinding="{Binding X}"/>
@@ -92,7 +93,7 @@
             </TabItem>
             <TabItem Header="Журналы">
                 <StackPanel Margin="24">
-                    <TextBlock Text="Журналы" FontSize="26" FontWeight="Bold"/>
+                    <TextBlock Text="Журналы" FontSize="24" FontWeight="SemiBold"/>
                     <WrapPanel Margin="0,14,0,12">
                         <Button x:Name="ActionButton5" Content="Последние 80 строк сервера" Click="ServerLog_Click"/>
                         <Button x:Name="ActionButton6" Content="Последние события Systemd" Click="SystemLog_Click"/>
@@ -103,13 +104,13 @@
             </TabItem>
             <TabItem Header="Настройки">
                 <StackPanel Margin="24">
-                    <TextBlock Text="SSH-подключение" FontSize="26" FontWeight="Bold" Margin="0,0,0,14"/>
+                    <TextBlock Text="SSH-подключение" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14"/>
                     <TextBlock Text="Адрес VDS" Foreground="{StaticResource MutedBrush}"/>
                     <TextBox x:Name="HostBox" Text="" Width="360" HorizontalAlignment="Left" Margin="0,4,0,12"/>
                     <TextBlock Text="Пользователь SSH (рекомендуется отдельная учётная запись)" Foreground="{StaticResource MutedBrush}"/>
                     <TextBox x:Name="UserBox" Text="" Width="360" HorizontalAlignment="Left" Margin="0,4,0,12"/>
                     <TextBlock Text="Путь к приватному SSH-ключу (необязательно; иначе используется ssh-agent)" Foreground="{StaticResource MutedBrush}"/>
-                    <TextBox x:Name="KeyBox" Text="" Width="620" HorizontalAlignment="Left" Margin="0,4,0,16"/>
+                    <TextBox x:Name="KeyBox" Text="" MaxWidth="620" HorizontalAlignment="Stretch" Margin="0,4,0,16"/>
                     <WrapPanel><Button x:Name="ActionButton8" Content="Выбрать ключ" Click="ChooseKey_Click"/><Button x:Name="ActionButton9" Content="Сохранить профиль" Click="SaveProfile_Click"/><Button x:Name="ActionButton10" Content="Проверить SSH" Click="CheckConnection_Click"/><Button x:Name="ActionButton11" Content="Проверить права" Click="CheckPermissions_Click"/></WrapPanel><TextBox x:Name="SettingsResult" IsReadOnly="True" TextWrapping="Wrap" Height="120" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/>
                     <TextBlock Text="Ключи и пароли не записываются приложением на диск. Проверка отпечатка сервера выполняется OpenSSH. Никаких дополнительных портов на VDS открывать не нужно." TextWrapping="Wrap" Margin="0,20,0,0" Foreground="{StaticResource MutedBrush}"/>
                 </StackPanel>
