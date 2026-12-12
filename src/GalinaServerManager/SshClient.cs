@@ -6,12 +6,14 @@ using System.Text.RegularExpressions;
 namespace GalinaServerManager;
 
 /// <summary>SSH via Windows OpenSSH. No passwords, no local shell interpolation, no host-key bypass.</summary>
+public sealed record SshResult(int ExitCode, string Stdout, string Stderr);
+
 public static class SshClient
 {
     private static readonly Regex HostPattern = new("^[a-zA-Z0-9._:-]+$", RegexOptions.Compiled);
     private static readonly Regex UserPattern = new("^[a-zA-Z_][a-zA-Z0-9_.-]*$", RegexOptions.Compiled);
 
-    public static async Task<string> RunAsync(string host, string user, string keyPath, string remoteCommand, CancellationToken token = default)
+    public static async Task<SshResult> RunAsync(string host, string user, string keyPath, string remoteCommand, CancellationToken token = default)
     {
         if (host.StartsWith("-") || !HostPattern.IsMatch(host) || !UserPattern.IsMatch(user))
             throw new ArgumentException("Недопустимый адрес сервера или пользователь.");
@@ -56,8 +58,6 @@ public static class SshClient
         catch (OperationCanceledException) { throw new TimeoutException("SSH: превышен тайм-аут запроса (25 секунд)."); }
         var output = await stdout;
         var error = await stderr;
-        if (process.ExitCode != 0)
-            throw new IOException((string.IsNullOrWhiteSpace(error) ? $"SSH завершился с кодом {process.ExitCode}." : error.Trim()) + (process.ExitCode == 255 ? "\nПроверь имя разрешённого SSH-пользователя, ключ, known_hosts и Fail2Ban. Не включай root ради приложения." : "\nУдалённая команда завершилась ошибкой; проверь права доступа."));
-        return output.Trim();
+        return new SshResult(process.ExitCode, output.Trim(), error.Trim());
     }
 }
