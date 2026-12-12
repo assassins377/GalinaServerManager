@@ -129,7 +129,7 @@ public partial class MainWindow : Window
     }
     private async void CheckPermissions_Click(object sender, RoutedEventArgs e)
     {
-        await RunToAsync(SettingsResult, "id; for f in /opt/7dtd/server.log /var/log/7dtd/performance.log; do if test -r \"$f\"; then echo \"READ OK: $f\"; else echo \"NO READ ACCESS OR MISSING: $f\"; fi; done; systemctl show 7dtd -p ActiveState -p SubState");
+        await RunToAsync(SettingsResult, "id; for f in /opt/7dtd/server.log /var/log/7dtd/performance.log; do if test -r \"$f\"; then echo \"READ OK: $f\"; else echo \"NO READ ACCESS OR MISSING: $f\"; fi; done; systemctl show 7dtd -p ActiveState -p SubState; echo JOURNAL_CHECK; journalctl -u 7dtd.service -n 1 --no-pager");
     }
     private bool _busy;
     private void SetBusy(bool busy)

@@ -32,9 +32,13 @@ For a portable release, use [GitHub Releases](https://github.com/assassins377/Ga
 3. Set SSH host, user and optionally an ed25519 key file in **Settings**.
 4. Click **Save profile**, then **Check SSH** in Settings. Use **Check permissions** to inspect log access.
 5. The program uses `StrictHostKeyChecking=yes` and `BatchMode=yes`; it will **not** disable host-key validation or ask for/store passwords.
-6. Use a separate low-privilege monitoring user. Host and username are blank on first launch; root access is not required.
+6. Use a separate low-privilege monitoring user. Host and username are blank on first launch; root access is not required. The account needs a working shell (for example `/bin/bash`); `/usr/sbin/nologin` prevents remote commands.
 7. The profile is saved locally in `%LOCALAPPDATA%\GalinaServerManager\profile.json` (host, username and key path only). No passwords or private key contents are stored.
 8. Requests have a 25-second timeout. Remote command output, stderr and exit code are displayed separately; nonzero remote exit codes do not automatically mean SSH failed. Controls are disabled while a request runs.
+
+## Journal access
+
+Check permissions also runs `journalctl -u 7dtd.service -n 1 --no-pager`. Review its output and warnings: an empty journal does not prove access is granted. On Ubuntu, membership in `adm` or `systemd-journal` can grant broad journal access; prefer narrowly scoped access where possible. Reconnect after group changes. The application does not modify account permissions.
 
 ## Design
 
