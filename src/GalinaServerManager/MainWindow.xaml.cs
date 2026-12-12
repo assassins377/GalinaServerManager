@@ -222,8 +222,8 @@ public partial class MainWindow : Window
             var result = await SshClient.RunAsync(host, user, key, MonitorCommand, _lifetime.Token);
             StatusText.Text = result.ExitCode == 255 ? "● Ошибка SSH" : "● SSH доступен";
             ConnectionText.Text = user + "@" + host;
-            if (result.ExitCode != 0) throw new IOException($"Код {result.ExitCode}: {result.Stderr}\\n{result.Stdout}");
-            var lines = result.Stdout.Split('\\n').Select(s => s.Trim()).ToArray();
+            if (result.ExitCode != 0) throw new IOException($"Код {result.ExitCode}: {result.Stderr}\n{result.Stdout}");
+            var lines = result.Stdout.Split('\n').Select(s => s.Trim()).ToArray();
             double[] Cpu(string prefix) => lines.Single(s => s.StartsWith(prefix + " ")).Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
             double Mem(string prefix) => double.Parse(lines.Single(s => s.StartsWith(prefix + ":")).Split(' ', StringSplitOptions.RemoveEmptyEntries)[1], CultureInfo.InvariantCulture);
             var a = Cpu("CPU1"); var b = Cpu("CPU2");
@@ -239,9 +239,9 @@ public partial class MainWindow : Window
             var service = Array.IndexOf(lines, "SERVICE");
             var disk = Array.IndexOf(lines, "DISK");
             if (service < 0 || disk <= service) throw new IOException("Не получен статус службы.");
-            ServiceText.Text = string.Join("\\n", lines.Skip(service + 1).Take(disk - service - 1));
-            StatsText.Text = $"CPU: {cpu:F1}%   RAM: {ram:F1}%   SWAP: {(swapTotal > 0 ? $"{swap:F1}%" : "не настроен")}\\n" + string.Join("\\n", lines.Skip(disk + 1));
-            DashboardStatus.Text = $"Обновлено: {DateTime.Now:HH:mm:ss} • {_history.Count}/60 измерений" + (string.IsNullOrWhiteSpace(result.Stderr) ? "" : "\\n" + result.Stderr);
+            ServiceText.Text = string.Join("\n", lines.Skip(service + 1).Take(disk - service - 1));
+            StatsText.Text = $"CPU: {cpu:F1}%   RAM: {ram:F1}%   SWAP: {(swapTotal > 0 ? $"{swap:F1}%" : "не настроен")}\n" + string.Join("\n", lines.Skip(disk + 1));
+            DashboardStatus.Text = $"Обновлено: {DateTime.Now:HH:mm:ss} • {_history.Count}/60 измерений" + (string.IsNullOrWhiteSpace(result.Stderr) ? "" : "\n" + result.Stderr);
         }
         catch (Exception ex)
         {

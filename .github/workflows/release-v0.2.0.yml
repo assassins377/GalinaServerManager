@@ -1,5 +1,6 @@
 name: Publish v0.2.0 preview
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ['.github/workflows/release-v0.2.0.yml']
