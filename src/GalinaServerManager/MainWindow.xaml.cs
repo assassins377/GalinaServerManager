@@ -245,11 +245,12 @@ public partial class MainWindow : Window
         _monitorRequest = request;
         UpdateRefreshButton();
         SshMonitorSession? session = null;
+        SshResult? result = null;
         var keepSession = false;
         try
         {
             session = _monitorSession ??= new SshMonitorSession(target.Host, target.User, target.KeyPath);
-            var result = await session.SampleAsync(request.Token);
+            result = await session.SampleAsync(request.Token);
             if (request.IsCancellationRequested) return;
             if (result.ExitCode != 0)
                 throw new IOException($"Сервер вернул код {result.ExitCode} при замере. {result.Stdout}");
@@ -276,6 +277,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             if (request.IsCancellationRequested) return;
+            StatusText.Text = result is null ? "● Ошибка SSH" : "● Ошибка замера";
+            ConnectionText.Text = $"{target.User}@{target.Host}";
             var automatic = AutoRefresh.IsChecked == true;
             AutoRefresh.IsChecked = false;
             UpdateGameState("");
