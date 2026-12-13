@@ -1,11 +1,22 @@
-name: Build Windows WPF
+name: Build and release
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_preview:
+        type: boolean
+        description: Publish the project version as a preview release
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build Windows WPF
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,3 +34,55 @@ jobs:
         with:
           name: GalinaServerManager-win-x64
           path: publish/
+          if-no-files-found: error
+
+  monitoring:
+    name: Monitor a Linux service over SSH
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Ensure OpenSSH server is available
+        run: |
+          if ! test -x /usr/sbin/sshd; then
+            sudo apt-get update
+            sudo apt-get install -y openssh-server
+          fi
+      - name: Verify monitoring over OpenSSH
+        run: bash tests/monitor-over-ssh.sh
+
+  release:
+    name: Publish preview
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_preview
+    needs: [build, monitoring]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: galina-preview-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: GalinaServerManager-win-x64
+          path: publish
+      - name: Archive and publish project version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [xml]$project = Get-Content -Raw src/GalinaServerManager/GalinaServerManager.csproj
+          $version = $project.Project.PropertyGroup.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid project version.' }
+          $tag = "v$version"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "$tag is already published."
+            exit 0
+          }
+          $archive = "GalinaServerManager-$tag-win-x64.zip"
+          Compress-Archive -Path publish/* -DestinationPath $archive
+          gh release create $tag $archive --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Galina Server Manager $tag Preview" --prerelease --latest=false --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed.' }

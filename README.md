@@ -4,7 +4,7 @@ Windows WPF application for administering **Discreet Galina**, a modded *7 Days 
 
 ## SSH reliability preview
 
-- Dark desktop UI with tabs: dashboard, players, items, POI, logs and settings.
+- Light desktop UI with tabs: dashboard, players, items, POI, logs and settings.
 - Read-only SSH connection through Windows OpenSSH (public-key authentication).
 - Server status, memory, load and disk usage.
 - Game and system logs, optional performance monitor log.
@@ -12,7 +12,7 @@ Windows WPF application for administering **Discreet Galina**, a modded *7 Days 
 - TLL Undercity landmark coordinates; double-click copies teleport.
 - Windows GitHub Actions build and portable self-contained win-x64 publishing.
 
-**Important:** this is a starter version, not yet tested on the live VDS. No commands to stop/restart the game server are exposed. Item IDs and coordinates are based on earlier administrative notes and must be checked against the installed game version/world. Original game item artwork is not bundled for licensing reasons.
+The SSH monitor is exercised in CI against OpenSSH and systemd on a Linux runner. Live VDS checks are pending. Server operations are read-only. Item IDs and coordinates are based on earlier administrative notes and must be checked against the installed game version/world. Original game item artwork is not bundled for licensing reasons.
 
 ## Build
 
@@ -34,7 +34,7 @@ For a portable release, use [GitHub Releases](https://github.com/assassins377/Ga
 5. The program uses `StrictHostKeyChecking=yes` and `BatchMode=yes`; it will **not** disable host-key validation or ask for/store passwords.
 6. Use a separate low-privilege monitoring user. Host and username are blank on first launch; root access is not required. The account needs a working shell (for example `/bin/bash`); `/usr/sbin/nologin` prevents remote commands.
 7. The profile is saved locally in `%LOCALAPPDATA%\GalinaServerManager\profile.json` (host, username and key path only). No passwords or private key contents are stored.
-8. Requests have a 25-second timeout. Remote command output, stderr and exit code are displayed separately; nonzero remote exit codes do not automatically mean SSH failed. Controls are disabled while a request runs.
+8. Requests have a 25-second timeout. Remote command output, stderr and exit code are displayed separately; nonzero remote exit codes do not automatically mean SSH failed. Manual requests disable the SSH action buttons during the request. The dashboard runs separately.
 
 ## Journal access
 
@@ -59,8 +59,12 @@ No secrets committed. Do not add a root password or a private SSH key to this re
 
 ## Dashboard
 
-Enable auto-refresh on the home tab to sample CPU (one-second /proc/stat delta), RAM (MemAvailable), swap, root filesystem and service state every five seconds when idle. History holds 60 samples in memory; no samples are fabricated for missed intervals. Auto-refresh is off by default and stops on errors to avoid repeated failed SSH logins. ActiveEnterTimestamp is the service activation time, not game readiness. Online player counts and service control are not included yet.
+Enable auto-refresh on the home tab to sample CPU (one-second /proc/stat delta), RAM (MemAvailable), swap, root filesystem and service state every five seconds. Automatic samples reuse one SSH connection while enabled. Changing the SSH profile or closing the window cancels the current session. History holds 60 samples in memory; no samples are fabricated for missed intervals. Auto-refresh starts disabled and stops on connection or sampling errors. ActiveEnterTimestamp is the service activation time, not game readiness. Online player counts and service control are not included yet.
 
 ## Undercity
 
-The Undercity tab reads ModInfo.xml, DLL file metadata, undercity_config.txt and the last 150 matching log lines from the existing /opt/7dtd installation. SSH user needs read permissions. Console shortcuts copy commands only; no telnet access or configuration changes are performed.
+The Undercity tab reads ModInfo.xml, DLL file metadata, undercity_config.txt and the last 150 matching log lines from the existing /opt/7dtd installation. An empty filtered log displays an Undercity-specific message. SSH user needs read permissions. Console shortcuts copy commands only; no telnet access or configuration changes are performed.
+
+## Releases
+
+The Build and release workflow builds and checks the app on pull requests and main. To publish a preview, update the project version and run the same workflow on main with `publish_preview` enabled. The workflow uses the project version as the tag and skips versions already in GitHub Releases.

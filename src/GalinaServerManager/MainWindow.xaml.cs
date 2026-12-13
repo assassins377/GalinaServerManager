@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows.Media;
 using System.Windows.Threading;
 using System.Runtime.InteropServices;
@@ -50,9 +49,20 @@ public partial class MainWindow : Window
         PoiList.ItemsSource = _pois;
         FilterItems();
         LoadProfile();
-        _monitorTimer.Tick += async (_, _) => { if (AutoRefresh.IsChecked == true && !_busy) await RefreshDashboardAsync(); };
-        _monitorTimer.Start();
-        Closed += (_, _) => { _monitorTimer.Stop(); _lifetime.Cancel(); };
+        _monitorTimer.Tick += async (_, _) => await RefreshDashboardAsync();
+        AutoRefresh.Checked += async (_, _) =>
+        {
+            _monitorTimer.Start();
+            await RefreshDashboardAsync();
+        };
+        AutoRefresh.Unchecked += (_, _) => StopMonitoring();
+        foreach (var field in new[] { HostBox, UserBox, KeyBox })
+            field.TextChanged += MonitorProfileChanged;
+        Closed += (_, _) =>
+        {
+            StopMonitoring();
+            _lifetime.Cancel();
+        };
     }
 
     private void FilterItems()
@@ -109,6 +119,7 @@ public partial class MainWindow : Window
     }
 
     private sealed record Profile(string Host, string User, string KeyPath);
+    private Profile CurrentProfile() => new(HostBox.Text.Trim(), UserBox.Text.Trim(), KeyBox.Text.Trim());
     private static string ProfilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GalinaServerManager", "profile.json");
     private void LoadProfile()
     {
@@ -123,7 +134,7 @@ public partial class MainWindow : Window
     {
         try {
             Directory.CreateDirectory(Path.GetDirectoryName(ProfilePath)!);
-            File.WriteAllText(ProfilePath, JsonSerializer.Serialize(new Profile(HostBox.Text.Trim(), UserBox.Text.Trim(), KeyBox.Text.Trim())));
+            File.WriteAllText(ProfilePath, JsonSerializer.Serialize(CurrentProfile()));
             SettingsResult.Text = "Профиль сохранён. Содержимое ключа не сохраняется.";
         } catch (Exception ex) { SettingsResult.Text = ex.Message; }
     }
@@ -140,12 +151,13 @@ public partial class MainWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        foreach (var button in new Button[] { ActionButton1, ActionButton2, ActionButton3, ActionButton4, ActionButton5, ActionButton6, ActionButton7, ActionButton8, ActionButton9, ActionButton10, ActionButton11, UcInfoButton, UcConfigButton, UcLogButton })
+        foreach (var button in new Button[] { ActionButton1, ActionButton3, ActionButton4, ActionButton5, ActionButton6, ActionButton7, ActionButton8, ActionButton9, ActionButton10, ActionButton11, UcInfoButton, UcConfigButton, UcLogButton })
             button.IsEnabled = !busy;
         HostBox.IsEnabled = UserBox.IsEnabled = KeyBox.IsEnabled = !busy;
+        UpdateRefreshButton();
         FooterText.Text = busy ? "Выполняется SSH-запрос (до 25 секунд)..." : IdleFooter;
     }
-    private async Task RunToAsync(TextBox output, string command)
+    private async Task RunToAsync(TextBox output, string command, string emptyResult = "(пустой ответ)")
     {
         if (_busy) return;
         SetBusy(true);
@@ -155,11 +167,12 @@ public partial class MainWindow : Window
             var result = await SshClient.RunAsync(HostBox.Text.Trim(), UserBox.Text.Trim(),
                 KeyBox.Text.Trim(), command, _lifetime.Token);
             output.Text = string.Join("\n", new[] { result.Stdout, string.IsNullOrEmpty(result.Stderr) ? "" : "stderr: " + result.Stderr, result.ExitCode == 0 ? "" : $"Код завершения: {result.ExitCode}" }.Where(x => !string.IsNullOrEmpty(x)));
-            if (string.IsNullOrWhiteSpace(output.Text)) output.Text = "(пустой ответ)";
+            if (string.IsNullOrWhiteSpace(output.Text)) output.Text = emptyResult;
             StatusText.Text = result.ExitCode == 255 ? "● Ошибка SSH" : "● SSH доступен";
             if (result.ExitCode == 255) output.Text += "\nПроверь пользователя, ключ, known_hosts и Fail2Ban.";
             ConnectionText.Text = $"{UserBox.Text}@{HostBox.Text}";
         }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Exception ex)
         {
             output.Text = ex.Message;
@@ -179,82 +192,108 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _lifetime = new();
     private readonly List<(double Cpu, double Ram, double Swap)> _history = new();
-    private string? _monitorTarget;
-    private const string MonitorCommand = """
-        set -e
-        export LC_ALL=C
-        awk '/^cpu / {print "CPU1", $2,$3,$4,$5,$6,$7,$8,$9; exit}' /proc/stat
-        sleep 1
-        awk '/^cpu / {print "CPU2", $2,$3,$4,$5,$6,$7,$8,$9; exit}' /proc/stat
-        awk '/^(MemTotal|MemAvailable|SwapTotal|SwapFree):/ {print $1,$2}' /proc/meminfo
-        echo SERVICE
-        systemctl show 7dtd.service -p LoadState -p ActiveState -p SubState -p MainPID -p ActiveEnterTimestamp
-        echo DISK
-        df -h /
-        echo LOAD
-        uptime
-        """;
+    private Profile? _monitorTarget;
+    private SshMonitorSession? _monitorSession;
+    private CancellationTokenSource? _monitorRequest;
+
+    private void UpdateRefreshButton() => ActionButton2.IsEnabled = !_busy && _monitorRequest is null;
+
+    private void StopMonitoring()
+    {
+        _monitorTimer.Stop();
+        var request = _monitorRequest;
+        var session = _monitorSession;
+        _monitorRequest = null;
+        _monitorSession = null;
+        if (request is not null)
+            request.Cancel(); // The in-flight request disposes its session.
+        else
+            session?.Dispose();
+        UpdateRefreshButton();
+    }
+
+    private void MonitorProfileChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_monitorTarget is null || _monitorTarget == CurrentProfile()) return;
+        AutoRefresh.IsChecked = false;
+        StopMonitoring();
+        _monitorTarget = null;
+        _history.Clear();
+        CpuValue.Text = RamValue.Text = SwapValue.Text = "—";
+        DrawHistory();
+        StatsText.Text = "Показатели ещё не запрошены";
+        ServiceText.Text = "Статус ещё не запрошен";
+        UpdateGameState("");
+        DashboardStatus.Text = "Профиль SSH изменился. Запустите новый замер.";
+    }
 
     private async void RefreshStats_Click(object sender, RoutedEventArgs e) => await RefreshDashboardAsync();
 
     private async Task RefreshDashboardAsync()
     {
-        if (_busy || _lifetime.IsCancellationRequested) return;
-        var host = HostBox.Text.Trim();
-        var user = UserBox.Text.Trim();
-        var key = KeyBox.Text.Trim();
-        if (string.IsNullOrEmpty(host) || string.IsNullOrEmpty(user))
+        if (_monitorRequest is not null || _lifetime.IsCancellationRequested) return;
+        var target = CurrentProfile();
+        if (string.IsNullOrEmpty(target.Host) || string.IsNullOrEmpty(target.User))
         {
             AutoRefresh.IsChecked = false;
-            DashboardStatus.Text = "Заполни адрес и пользователя в настройках.";
+            DashboardStatus.Text = "Заполните адрес и пользователя в настройках.";
             return;
         }
-        var target = user + "@" + host + "|" + key;
-        if (_monitorTarget != target)
-        {
-            _monitorTarget = target;
-            _history.Clear();
-            CpuValue.Text = RamValue.Text = SwapValue.Text = "—";
-            DrawHistory();
-        }
-        SetBusy(true);
+
+        _monitorTarget = target;
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _monitorRequest = request;
+        UpdateRefreshButton();
+        SshMonitorSession? session = null;
+        var keepSession = false;
         try
         {
-            var result = await SshClient.RunAsync(host, user, key, MonitorCommand, _lifetime.Token);
-            StatusText.Text = result.ExitCode == 255 ? "● Ошибка SSH" : "● SSH доступен";
-            ConnectionText.Text = user + "@" + host;
-            if (result.ExitCode != 0) throw new IOException($"Код {result.ExitCode}: {result.Stderr}\n{result.Stdout}");
-            var lines = result.Stdout.Split('\n').Select(s => s.Trim()).ToArray();
-            double[] Cpu(string prefix) => lines.Single(s => s.StartsWith(prefix + " ")).Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
-            double Mem(string prefix) => double.Parse(lines.Single(s => s.StartsWith(prefix + ":")).Split(' ', StringSplitOptions.RemoveEmptyEntries)[1], CultureInfo.InvariantCulture);
-            var a = Cpu("CPU1"); var b = Cpu("CPU2");
-            var total = b.Sum() - a.Sum();
-            if (total <= 0 || a.Length != 8 || b.Length != 8) throw new IOException("Некорректные счётчики CPU.");
-            var cpu = Math.Clamp(100 * (1 - (b[3] + b[4] - a[3] - a[4]) / total), 0, 100);
-            var ram = Math.Clamp(100 * (1 - Mem("MemAvailable") / Mem("MemTotal")), 0, 100);
-            var swapTotal = Mem("SwapTotal");
-            var swap = swapTotal > 0 ? Math.Clamp(100 * (1 - Mem("SwapFree") / swapTotal), 0, 100) : 0;
-            CpuValue.Text = $"{cpu:F1}%";
-            RamValue.Text = $"{ram:F1}%";
-            SwapValue.Text = swapTotal > 0 ? $"{swap:F1}%" : "—";
-            _history.Add((cpu, ram, swap));
+            session = _monitorSession ??= new SshMonitorSession(target.Host, target.User, target.KeyPath);
+            var result = await session.SampleAsync(request.Token);
+            if (request.IsCancellationRequested) return;
+            if (result.ExitCode != 0)
+                throw new IOException($"Сервер вернул код {result.ExitCode} при замере. {result.Stdout}");
+
+            var sample = MonitorSample.Parse(result.Stdout);
+            CpuValue.Text = $"{sample.Cpu:F1}%";
+            RamValue.Text = $"{sample.Ram:F1}%";
+            SwapValue.Text = sample.Swap is double swap ? $"{swap:F1}%" : "—";
+            _history.Add((sample.Cpu, sample.Ram, sample.Swap ?? 0));
             if (_history.Count > 60) _history.RemoveAt(0);
             DrawHistory();
-            var service = Array.IndexOf(lines, "SERVICE");
-            var disk = Array.IndexOf(lines, "DISK");
-            if (service < 0 || disk <= service) throw new IOException("Не получен статус службы.");
-            ServiceText.Text = string.Join("\n", lines.Skip(service + 1).Take(disk - service - 1));
-            UpdateGameState(ServiceText.Text);
-            StatsText.Text = $"CPU: {cpu:F1}%   RAM: {ram:F1}%   SWAP: {(swapTotal > 0 ? $"{swap:F1}%" : "не настроен")}\n" + string.Join("\n", lines.Skip(disk + 1));
-            DashboardStatus.Text = $"Обновлено: {DateTime.Now:HH:mm:ss} • {_history.Count}/60 измерений" + (string.IsNullOrWhiteSpace(result.Stderr) ? "" : "\n" + result.Stderr);
+            if (!_busy)
+            {
+                StatusText.Text = "● SSH доступен";
+                ConnectionText.Text = $"{target.User}@{target.Host}";
+                ServiceText.Text = sample.Service;
+            }
+            UpdateGameState(sample.Service);
+            StatsText.Text = $"CPU {CpuValue.Text}   RAM {RamValue.Text}   SWAP {SwapValue.Text}\n{sample.DiskAndLoad}";
+            DashboardStatus.Text = $"Обновлено в {DateTime.Now:HH:mm:ss} • {_history.Count}/60 измерений";
+            keepSession = AutoRefresh.IsChecked == true;
         }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception ex)
         {
+            if (request.IsCancellationRequested) return;
+            var automatic = AutoRefresh.IsChecked == true;
             AutoRefresh.IsChecked = false;
             UpdateGameState("");
-            DashboardStatus.Text = "Автообновление остановлено. Данные могут быть устаревшими: " + ex.Message;
+            DashboardStatus.Text = (automatic ? "Автообновление остановлено. " : "Замер прерван. ") + ex.Message;
         }
-        finally { SetBusy(false); }
+        finally
+        {
+            if (!keepSession)
+            {
+                session?.Dispose();
+                if (ReferenceEquals(_monitorSession, session)) _monitorSession = null;
+            }
+            if (ReferenceEquals(_monitorRequest, request))
+            {
+                _monitorRequest = null;
+                UpdateRefreshButton();
+            }
+        }
     }
 
     private void UpdateGameState(string output)
@@ -316,7 +355,11 @@ public partial class MainWindow : Window
     private async void UcConfig_Click(object sender, RoutedEventArgs e) =>
         await RunToAsync(UcOutput, "cat /opt/7dtd/Mods/TLL_Undercity/undercity_config.txt");
     private async void UcLog_Click(object sender, RoutedEventArgs e) =>
-        await RunToAsync(UcOutput, "bash -o pipefail -c 'grep -F \"[Undercity]\" /opt/7dtd/server.log | tail -n 150'");
+        await RunToAsync(UcOutput,
+            """
+            bash -o pipefail -c '{ grep -F "[Undercity]" /opt/7dtd/server.log; status=$?; [ "$status" -eq 1 ] || exit "$status"; } | tail -n 150'
+            """,
+            "В журнале сервера пока нет строк [Undercity].");
     private void UcStatusCopy_Click(object sender, RoutedEventArgs e) => CopyCommand("undercity status");
     private void UcPerfCopy_Click(object sender, RoutedEventArgs e) => CopyCommand("undercity perf");
     private void UcVentCopy_Click(object sender, RoutedEventArgs e) => CopyCommand("undercity vent");

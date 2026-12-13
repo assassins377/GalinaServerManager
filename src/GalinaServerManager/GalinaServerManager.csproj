@@ -9,4 +9,7 @@
     <AssemblyName>GalinaServerManager</AssemblyName>
     <RootNamespace>GalinaServerManager</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="monitor.sh" LogicalName="GalinaServerManager.monitor.sh" />
+  </ItemGroup>
 </Project>
